@@ -45,7 +45,10 @@ class GameRules:
 
     @staticmethod
     def get_legal_actions(state: GameState) -> list[Action]:
-        ...
+        if GameRules.get_winner(state) is not None:
+            return []
+
+        return GameRules.get_legal_moves(state) + GameRules.get_legal_wall_placements(state)
 
     @staticmethod
     def is_valid_wall(state: GameState, wall: Wall) -> bool:
@@ -89,11 +92,24 @@ class GameRules:
         
     @staticmethod
     def is_valid_action(state: GameState, action: Action) -> bool:
-        ...
+        if GameRules.get_winner(state) is not None:
+            return False
+
+        if isinstance(action, MoveAction):
+            return action in GameRules.get_legal_moves(state)
+
+        if isinstance(action, PlaceWallAction):
+            return GameRules.is_valid_wall(state, action.wall)
+
+        return False
 
     @staticmethod
     def get_winner(state: GameState) -> int | None:
-        ...
+        for player_id, pawn in enumerate(state.pawns):
+            if pawn.position.row == pawn.goal_row:
+                return player_id
+
+        return None
 
     @staticmethod
     def apply_action(state: GameState, action: Action) -> None:
