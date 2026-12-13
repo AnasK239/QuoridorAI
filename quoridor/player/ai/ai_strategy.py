@@ -1,22 +1,37 @@
-from abc import abstractmethod
-from concurrent.futures import ThreadPoolExecutor, Future
-from copy import deepcopy
+from __future__ import annotations
 
+import threading
+from abc import abstractmethod
+from concurrent.futures import Future, ThreadPoolExecutor
+from typing import TYPE_CHECKING
+
+from quoridor.model.models import Action, GameState
 from quoridor.player.move_strategy import MoveStrategy
-from quoridor.model.models import GameState, Action
+
+if TYPE_CHECKING:
+    from quoridor.ai.search.search_result import SearchResult
 
 
 class AIStrategy(MoveStrategy):
 
     def __init__(self):
-        self.executor = ThreadPoolExecutor(max_workers=1)
+        # Create executor lazily in start_turn so instances don't leak threads
+        self.executor: ThreadPoolExecutor | None = None
         self.future: Future[Action] | None = None
+        self._cancel_event = threading.Event()
+        self.last_search_result: SearchResult | None = None
 
     def start_turn(self, state: GameState) -> None:
         if self.future is not None:
             raise RuntimeError("Previous action not consumed")
 
-        snapshot = deepcopy(state)
+        self._cancel_event.clear()
+        self.last_search_result = None
+
+        if self.executor is None:
+            self.executor = ThreadPoolExecutor(max_workers=1)
+
+        snapshot = state.clone()
 
         self.future = self.executor.submit(
             self.compute_action, snapshot
@@ -42,7 +57,11 @@ class AIStrategy(MoveStrategy):
         pass
 
     def shutdown(self) -> None:
-        self.executor.shutdown(
-            wait=False,
-            cancel_futures=True
-        )
+        self._cancel_event.set()
+        self.future = None
+        if self.executor is not None:
+            self.executor.shutdown(
+                wait=False,
+                cancel_futures=True
+            )
+            self.executor = None
