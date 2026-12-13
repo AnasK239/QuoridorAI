@@ -2,8 +2,8 @@ from abc import abstractmethod
 from concurrent.futures import ThreadPoolExecutor, Future
 from copy import deepcopy
 
-from player.move_strategy import MoveStrategy
-from model.models import GameState, Action
+from quoridor.player.move_strategy import MoveStrategy
+from quoridor.model.models import GameState, Action
 
 
 class AIStrategy(MoveStrategy):

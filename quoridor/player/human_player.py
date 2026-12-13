@@ -1,5 +1,5 @@
-from player.move_strategy import MoveStrategy
-from model.models import GameState, Action
+from quoridor.player.move_strategy import MoveStrategy
+from quoridor.model.models import GameState, Action
 
 
 class HumanStrategy(MoveStrategy):

@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from model.models import GameState, Action
+from quoridor.model.models import GameState, Action
 
 
 class MoveStrategy(ABC):
