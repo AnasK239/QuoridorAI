@@ -65,6 +65,18 @@ class GameState:
     board: Board
     pawns: tuple[Pawn, Pawn]
     current_player: int = 0
+    def clone(self) -> "GameState":
+        return GameState(
+            board=Board(
+                size=self.board.size,
+                walls=set(self.board.walls),  # C-level shallow copy of <=20 frozen Walls
+            ),
+            pawns=(
+                Pawn(self.pawns[0].position, self.pawns[0].remaining_walls, self.pawns[0].goal_row),
+                Pawn(self.pawns[1].position, self.pawns[1].remaining_walls, self.pawns[1].goal_row),
+            ),
+            current_player=self.current_player,
+        )
 
 
 @dataclass(frozen=True)
