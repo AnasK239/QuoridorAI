@@ -1,6 +1,6 @@
-from player import Player
-from model.models import Action , Pawn , Board , Position
-from engine.game_rules import GameRules , GameState
+from quoridor.player import Player
+from quoridor.model.models import Action , Pawn , Board , Position, GameState
+from quoridor.engine.game_rules import GameRules
 
 class Game:
 
@@ -49,8 +49,8 @@ class Game:
     def is_over(self) -> bool:
         return self.get_winner() is not None
     
-    def initialize_state(self):
-        self.state = GameState(
+    def initialize_state(self) -> GameState:
+        return GameState(
             board=Board(),
             pawns=(
                 Pawn(Position(8, 4), 10, 0),

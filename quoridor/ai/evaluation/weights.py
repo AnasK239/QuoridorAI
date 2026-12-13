@@ -1,0 +1,2 @@
+DISTANCE_W = 10
+WALL_W = 2
