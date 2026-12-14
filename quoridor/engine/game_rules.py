@@ -1,6 +1,8 @@
 from quoridor.model.models import Board, GameState, MoveAction , PlaceWallAction , Wall, Orientation, Position, Action
 from quoridor.algorithms.pathfinding import bfs, dfs
 
+import time
+
 class GameRules:
 
     @staticmethod
@@ -29,7 +31,7 @@ class GameRules:
         return legal_moves
 
     @staticmethod
-    def get_legal_wall_placements(state: GameState) -> list[PlaceWallAction]:
+    def get_legal_wall_placements(state: GameState, deadline: float = float("inf")) -> list[PlaceWallAction]:
         legal_walls = []
         if state.pawns[state.current_player].remaining_walls <= 0:
             return legal_walls
@@ -37,6 +39,9 @@ class GameRules:
         for row in range(state.board.size - 1):
             for col in range(state.board.size - 1):
                 for orientation in Orientation:
+                    if time.perf_counter() >= deadline:
+                        raise TimeoutError("Wall placement exceeded the time limit.")
+                    
                     wall = Wall(Position(row, col), orientation)
                     if GameRules.is_valid_wall(state, wall):
                         legal_walls.append(PlaceWallAction(wall))
@@ -44,11 +49,11 @@ class GameRules:
         return legal_walls
 
     @staticmethod
-    def get_legal_actions(state: GameState) -> list[Action]:
+    def get_legal_actions(state: GameState, deadline: float = float("inf")) -> list[Action]:
         if GameRules.get_winner(state) is not None:
             return []
 
-        return GameRules.get_legal_moves(state) + GameRules.get_legal_wall_placements(state)
+        return GameRules.get_legal_moves(state) + GameRules.get_legal_wall_placements(state, deadline)
 
     @staticmethod
     def is_valid_wall(state: GameState, wall: Wall) -> bool:
