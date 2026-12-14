@@ -1,8 +1,10 @@
 from .ai_strategy import AIStrategy
-from model.models import GameState, Action
+from quoridor.model.models import GameState, Action
+from quoridor.ai.search.iterative_deepening import iterative_deepening
 
 
 class Hard(AIStrategy):
 
     def compute_action(self, state: GameState) -> Action:
-        raise NotImplementedError("Easy strategy not implemented")
+        self.last_search_result = None
+        return iterative_deepening(state, time_limit=2.0)

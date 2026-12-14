@@ -1,8 +1,8 @@
 from enum import Enum, auto
 
-from engine.game import Game
-from player import Player , HumanStrategy
-from player.ai import AIStrategy
+from quoridor.engine.game import Game
+from quoridor.player import Player, HumanStrategy
+from quoridor.player.ai import AIStrategy
 
 
 class GameFactory:
