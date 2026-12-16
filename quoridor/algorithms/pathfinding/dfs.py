@@ -1,25 +1,30 @@
-from collections import deque
-
 from quoridor.model.models import Board, Pawn
 
-def dfs(board: Board, pawn: Pawn) -> bool:
-    start = pawn.position
-    goal = pawn.goal_row
 
-    seen = {start}
-    stack = deque()
-    stack.append(start)
+def dfs(board: Board, pawn: Pawn) -> bool:
+    size = board.size
+    start = pawn.position.row * size + pawn.position.col
+
+    goal_start = pawn.goal_row * size
+    goal_end = goal_start + size
+
+    if goal_start <= start < goal_end:
+        return True
+
+    adjacency = board.get_adjacency()
+    visited = [False] * (size * size)
+    visited[start] = True
+    stack = [start]
 
     while stack:
         current = stack.pop()
 
-        if current.row == goal:
-            return True
-
-        # explore neighbors
-        for neighbor in board.get_neighbors(current):
-            if neighbor not in seen:
-                seen.add(neighbor)
-                stack.append(neighbor)
+        for neighbor in adjacency[current]:
+            if visited[neighbor]:
+                continue
+            if goal_start <= neighbor < goal_end:
+                return True
+            visited[neighbor] = True
+            stack.append(neighbor)
 
     return False

@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from enum import Enum, auto
+from functools import lru_cache
 
 
 class Orientation(Enum):
@@ -19,38 +20,96 @@ class Wall:
     orientation: Orientation
 
 
+@lru_cache(maxsize=16)
+def _positions(size: int) -> tuple[Position, ...]:
+    return tuple(
+        Position(row, col)
+        for row in range(size)
+        for col in range(size)
+    )
+
+
+@lru_cache(maxsize=16)
+def _empty_adjacency(size: int) -> tuple[tuple[int, ...], ...]:
+    graph = []
+
+    for row in range(size):
+        for col in range(size):
+
+            node = row * size + col
+            neighbors = []
+
+            if row > 0:
+                neighbors.append(node - size)
+
+            if row + 1 < size:
+                neighbors.append(node + size)
+
+            if col > 0:
+                neighbors.append(node - 1)
+
+            if col + 1 < size:
+                neighbors.append(node + 1)
+
+            graph.append(tuple(neighbors))
+
+    return tuple(graph)
+
+
+@lru_cache(maxsize=4096)
+def _board_adjacency(
+    size: int,
+    walls: frozenset[Wall]
+) -> tuple[tuple[int, ...], ...]:
+
+    graph = list(_empty_adjacency(size))
+
+    def disconnect(a: int, b: int) -> None:
+        graph[a] = tuple(n for n in graph[a] if n != b)
+        graph[b] = tuple(n for n in graph[b] if n != a)
+
+    for wall in walls:
+
+        row = wall.anchor.row
+        col = wall.anchor.col
+
+        node = row * size + col
+
+        if wall.orientation == Orientation.HORIZONTAL:
+
+            disconnect(node, node + size)
+            disconnect(node + 1, node + 1 + size)
+
+        else:
+
+            disconnect(node, node + 1)
+            disconnect(node + size, node + size + 1)
+
+    return tuple(graph)
+
+
 @dataclass
 class Board:
     size: int = 9
     walls: set[Wall] = field(default_factory=set)
 
+    def get_adjacency(self) -> tuple[tuple[int, ...], ...]:
+        return _board_adjacency(
+            self.size,
+            frozenset(self.walls)
+        )
+
     def get_neighbors(self, position: Position) -> list[Position]:
-        neighbors = []
-        for d_row, d_col in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-            row = position.row + d_row
-            col = position.col + d_col
 
-            # Bounrdary check
-            if not (0 <= row < self.size and 0 <= col < self.size):
-                continue
+        node = position.row * self.size + position.col
 
-            # Wall check
-            if d_row != 0:
-                row_min = min(position.row, row)
-                if (Wall(Position(row_min, col), Orientation.HORIZONTAL) in self.walls or
-                     Wall(Position(row_min, col-1), Orientation.HORIZONTAL) in self.walls):
-                    continue
+        positions = _positions(self.size)
+        adjacency = self.get_adjacency()
 
-            elif d_col != 0:
-                col_min = min(position.col, col)
-                if (Wall(Position(row, col_min), Orientation.VERTICAL) in self.walls or
-                     Wall(Position(row-1, col_min), Orientation.VERTICAL) in self.walls):
-                    continue
-            
-
-            neighbors.append(Position(row, col))
-
-        return neighbors
+        return [
+            positions[neighbor]
+            for neighbor in adjacency[node]
+        ]
 
 
 @dataclass
@@ -65,15 +124,25 @@ class GameState:
     board: Board
     pawns: tuple[Pawn, Pawn]
     current_player: int = 0
+
     def clone(self) -> "GameState":
+
         return GameState(
             board=Board(
                 size=self.board.size,
-                walls=set(self.board.walls),  # C-level shallow copy of <=20 frozen Walls
+                walls=set(self.board.walls),
             ),
             pawns=(
-                Pawn(self.pawns[0].position, self.pawns[0].remaining_walls, self.pawns[0].goal_row),
-                Pawn(self.pawns[1].position, self.pawns[1].remaining_walls, self.pawns[1].goal_row),
+                Pawn(
+                    self.pawns[0].position,
+                    self.pawns[0].remaining_walls,
+                    self.pawns[0].goal_row
+                ),
+                Pawn(
+                    self.pawns[1].position,
+                    self.pawns[1].remaining_walls,
+                    self.pawns[1].goal_row
+                ),
             ),
             current_player=self.current_player,
         )

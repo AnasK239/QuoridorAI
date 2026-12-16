@@ -1,25 +1,35 @@
 from collections import deque
 
-from quoridor.model.models import Board, Pawn, Position
+from quoridor.model.models import Board, Pawn
+
 
 def bfs(board: Board, pawn: Pawn) -> int | float:
-    start = pawn.position
-    goal = pawn.goal_row
 
-    seen = {start}
-    queue = deque()
-    queue.append((start, 0))
+    size = board.size
+    start = pawn.position.row * size + pawn.position.col
 
+    goal_start = pawn.goal_row * size
+    goal_end = goal_start + size
+
+    if goal_start <= start < goal_end:
+        return 0
+
+    adjacency = board.get_adjacency()
+
+    distances = [-1] * (size * size)
+    distances[start] = 0
+
+    queue = deque([start])
     while queue:
-        current, distance = queue.popleft()
 
-        if current.row == goal:
-            return distance
-
-        # explore neighbors
-        for neighbor in board.get_neighbors(current):
-            if neighbor not in seen:
-                seen.add(neighbor)
-                queue.append((neighbor, distance + 1))
-
-    return float('inf')
+        current = queue.popleft()
+        next_distance = distances[current] + 1
+        for neighbor in adjacency[current]:
+            if distances[neighbor] != -1:
+                continue
+            if goal_start <= neighbor < goal_end:
+                return next_distance
+            distances[neighbor] = next_distance
+            queue.append(neighbor)
+            
+    return float("inf")

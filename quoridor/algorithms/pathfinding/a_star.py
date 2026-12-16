@@ -1,47 +1,49 @@
 import heapq
 
-from quoridor.model.models import Board, Pawn, Position
-
-# can be ediited if this is so simple
-def heuristic(position: Position, goal_row: int) -> int:
-    return abs(position.row - goal_row)
+from quoridor.model.models import Board, Pawn
 
 
 def a_star(board: Board, pawn: Pawn) -> int | float:
-    """
-    Returns the shortest distance from the pawn's current position to its goal row,
-    or infinity if no path exists.
-    """
-    start = pawn.position
-    goal = pawn.goal_row
+    size = board.size
+    start = pawn.position.row * size + pawn.position.col
+    goal_row = pawn.goal_row
 
-    # (f_score, h_score, order, position) 
-    start_h = heuristic(start, goal)
-    open_heap = [(start_h, start_h, 0, start)]
-    g_score = {start: 0}
-    closed = set()
-    counter = 1
+    goal_start = goal_row * size
+    goal_end = goal_start + size
+
+    if goal_start <= start < goal_end:
+        return 0
+
+    adjacency = board.get_adjacency()
+    total_cells = size * size
+    # Any valid shortest path on the board is shorter than total_cells
+    distances = [total_cells] * total_cells
+    distances[start] = 0
+    visited = [False] * total_cells
+
+    start_h = abs(pawn.position.row - goal_row)
+    # Store (f_score, h_score, node) so ties prefer nodes closer to goal_row
+    open_heap = [(start_h, start_h, start)]
 
     while open_heap:
-        _, _, _, current = heapq.heappop(open_heap)
+        _, _, current = heapq.heappop(open_heap)
 
-        if current in closed:
+        if visited[current]:
             continue
 
-        if current.row == goal:
-            return g_score[current]
+        if goal_start <= current < goal_end:
+            return distances[current]
 
-        closed.add(current)
+        visited[current] = True
+        next_g = distances[current] + 1
 
-        for neighbor in board.get_neighbors(current):
-            if neighbor in closed:
+        for neighbor in adjacency[current]:
+            if visited[neighbor]:
                 continue
 
-            tentative_g = g_score[current] + 1
-            if tentative_g < g_score.get(neighbor, float('inf')):
-                g_score[neighbor] = tentative_g
-                h = heuristic(neighbor, goal)
-                heapq.heappush(open_heap, (tentative_g + h, h, counter, neighbor))
-                counter += 1
+            if next_g < distances[neighbor]:
+                distances[neighbor] = next_g
+                h = abs(neighbor // size - goal_row)
+                heapq.heappush(open_heap, (next_g + h, h, neighbor))
 
-    return float('inf')
+    return float("inf")
