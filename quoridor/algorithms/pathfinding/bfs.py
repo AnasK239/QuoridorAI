@@ -1,10 +1,9 @@
 from collections import deque
 
-from quoridor.model.models import Board, Pawn
+from quoridor.model.models import Board, Pawn, Position
 
 
-def bfs(board: Board, pawn: Pawn) -> int | float:
-
+def _bfs_nodes(board: Board, pawn: Pawn) -> list[int] | None:
     size = board.size
     start = pawn.position.row * size + pawn.position.col
 
@@ -12,24 +11,44 @@ def bfs(board: Board, pawn: Pawn) -> int | float:
     goal_end = goal_start + size
 
     if goal_start <= start < goal_end:
-        return 0
+        return [start]
 
     adjacency = board.get_adjacency()
-
-    distances = [-1] * (size * size)
-    distances[start] = 0
-
+    parent = [-1] * (size * size)
+    parent[start] = start
     queue = deque([start])
-    while queue:
 
+    while queue:
         current = queue.popleft()
-        next_distance = distances[current] + 1
         for neighbor in adjacency[current]:
-            if distances[neighbor] != -1:
+            if parent[neighbor] != -1:
                 continue
+            parent[neighbor] = current
             if goal_start <= neighbor < goal_end:
-                return next_distance
-            distances[neighbor] = next_distance
+                path = [neighbor]
+                node = current
+                while node != start:
+                    path.append(node)
+                    node = parent[node]
+                path.append(start)
+                path.reverse()
+                return path
             queue.append(neighbor)
-            
-    return float("inf")
+
+    return None
+
+
+def bfs(board: Board, pawn: Pawn) -> int | float:
+    path = _bfs_nodes(board, pawn)
+    if path is None:
+        return float("inf")
+    return len(path) - 1
+
+
+def bfs_path(board: Board, pawn: Pawn) -> list[Position] | None:
+    path = _bfs_nodes(board, pawn)
+    if path is None:
+        return None
+
+    size = board.size
+    return [Position(node // size, node % size) for node in path]

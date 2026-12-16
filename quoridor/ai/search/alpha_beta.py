@@ -1,35 +1,41 @@
-from quoridor.model.models import GameState, Action
-from quoridor.engine.game_rules import GameRules
-from quoridor.ai.evaluation.evaluator import evaluate
-
-from quoridor.ai.search.move_ordering import order_actions
-
+import threading
 import time
 
-def alpha_beta(state: GameState, depth: int, player_id: int,
-                alpha: float = float("-inf"), beta: float = float("inf"), deadline: float = float("inf")
-                ) -> tuple[Action | None, float]:
-    if time.perf_counter() >= deadline:
+from quoridor.ai.evaluation.evaluator import evaluate
+from quoridor.ai.search.move_ordering import get_candidate_actions, order_actions
+from quoridor.engine.game_rules import GameRules
+from quoridor.model.models import Action, GameState
+
+
+def alpha_beta(
+    state: GameState,
+    depth: int,
+    player_id: int,
+    alpha: float = float("-inf"),
+    beta: float = float("inf"),
+    deadline: float = float("inf"),
+    cancel_event: threading.Event | None = None,
+) -> tuple[Action | None, float]:
+    if (cancel_event is not None and cancel_event.is_set()) or time.perf_counter() >= deadline:
         raise TimeoutError("Search exceeded the time limit.")
 
     winner = GameRules.get_winner(state)
     if winner is not None:
         return None, float("inf") if winner == player_id else float("-inf")
-    
+
     if depth == 0:
         return None, evaluate(state, player_id)
 
-
-    actions = GameRules.get_legal_actions(state, deadline)
+    actions = get_candidate_actions(state, deadline, cancel_event)
     actions = order_actions(state, actions, player_id, deadline)
-    
+
     best_action: Action | None = None
     best_value = float("-inf") if state.current_player == player_id else float("inf")
 
     for action in actions:
         temp = state.clone()
         GameRules.apply_action(temp, action)
-        _, value = alpha_beta(temp, depth - 1, player_id, alpha, beta, deadline)
+        _, value = alpha_beta(temp, depth - 1, player_id, alpha, beta, deadline, cancel_event)
 
         if state.current_player == player_id:
             if value > best_value or best_action is None:
@@ -44,5 +50,5 @@ def alpha_beta(state: GameState, depth: int, player_id: int,
 
         if beta <= alpha:
             break
-    
+
     return best_action, best_value
