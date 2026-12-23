@@ -1,10 +1,11 @@
 import threading
 import time
 
-from quoridor.ai.search.alpha_beta import alpha_beta
+from quoridor.ai.search.alpha_beta import WIN_SCORE, alpha_beta
+from quoridor.ai.search.search_statistics import SearchStatistics
+from quoridor.ai.search.transposition_table import TranspositionTable
 from quoridor.engine.game_rules import GameRules
 from quoridor.model.models import Action, GameState
-from quoridor.ai.search.search_statistics import SearchStatistics
 
 
 def iterative_deepening(
@@ -21,6 +22,7 @@ def iterative_deepening(
     depth = 1
     completed_depth = 0
     stopped_reason = "timeout"
+    tt = TranspositionTable()
 
     # Fallback moves toward goal_row for either player if depth 1 ever times out
     legal_moves = GameRules.get_legal_moves(state)
@@ -32,12 +34,20 @@ def iterative_deepening(
             break
 
         try:
-            action, value = alpha_beta(state, depth, player_id, deadline=deadline, cancel_event=cancel_event, stats=stats)
+            action, value = alpha_beta(
+                state,
+                depth,
+                player_id,
+                deadline=deadline,
+                cancel_event=cancel_event,
+                stats=stats,
+                tt=tt,
+            )
             completed_depth = depth
 
             if action is not None:
                 best_action = action
-            if value == float("inf") or value == float("-inf"):
+            if abs(value) >= WIN_SCORE:
                 stopped_reason = "terminal_score"
                 break  # Found a winning or losing move
 

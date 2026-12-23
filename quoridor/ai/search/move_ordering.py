@@ -52,6 +52,7 @@ def order_actions(
     actions: list[Action],
     player_id: int,
     deadline: float = float("inf"),
+    priority_action: Action | None = None,
 ) -> list[Action]:
     if time.perf_counter() >= deadline:
         raise TimeoutError("Move ordering exceeded the time limit.")
@@ -61,6 +62,9 @@ def order_actions(
     opp_row, opp_col = opp_pawn.position.row, opp_pawn.position.col
 
     def score_key(action: Action) -> tuple[int, int]:
+        if priority_action is not None and action == priority_action:
+            return (-1, 0)
+
         if isinstance(action, MoveAction):
             dist = abs(action.destination.row - cur_pawn.goal_row)
             return (0 if dist == 0 else 1, dist)

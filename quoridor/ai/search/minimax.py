@@ -1,6 +1,7 @@
 import threading
 
 from quoridor.ai.evaluation.evaluator import evaluate
+from quoridor.ai.search.alpha_beta import WIN_SCORE
 from quoridor.ai.search.move_ordering import get_candidate_actions
 from quoridor.engine.game_rules import GameRules
 from quoridor.model.models import Action, GameState
@@ -23,7 +24,7 @@ def minimax(
 
     winner = GameRules.get_winner(state)
     if winner is not None:
-        return None, float("inf") if winner == player_id else float("-inf")
+        return None, (WIN_SCORE + depth) if winner == player_id else -(WIN_SCORE + depth)
 
     if depth == 0:
         if stats is not None:

@@ -1,2 +1,3 @@
 DISTANCE_W = 10
 WALL_W = 2
+TEMPO_W = 4

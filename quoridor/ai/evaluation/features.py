@@ -13,3 +13,7 @@ def wall_adv(state: GameState, player_id: int) -> int:
     other = state.pawns[1 - player_id]
 
     return self.remaining_walls - other.remaining_walls
+
+
+def tempo_adv(state: GameState, player_id: int) -> int:
+    return 1 if state.current_player == player_id else -1
