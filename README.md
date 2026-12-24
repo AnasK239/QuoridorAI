@@ -1,9 +1,11 @@
 # Quoridor
 
-Python / Pygame project scaffold. Implementation pending.
+Demo : https://drive.google.com/drive/folders/1ZhO89yYvxPqWf-8KTYLovLwHR0yDn4bW?usp=sharing
 
-Install dependencies: `python -m pip install -r requirements.txt`
-
+How to run:
+1. Clone repository
+2. Install dependencies: `python -m pip install -r requirements.txt`
+3. Navigate to main.py and click the run button OR using the terminal type python main.py
 ---
 
 # Architecture Diagrams
